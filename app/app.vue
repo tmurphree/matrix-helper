@@ -24,15 +24,15 @@
     });
 </script>
 
-<style lang="scss" scoped>
-    @import 'bootstrap/scss/functions';
-    @import 'bootstrap/scss/variables';
-    @import 'bootstrap/scss/maps';
-    @import 'bootstrap/scss/mixins';
+<style scoped>
+    .small-viewport-warning {
+        display: none;
+    }
 
-    @include media-breakpoint-up(sm) {
+    /* 576px is Bootstrap's sm breakpoint. Subtract 0.02px so a fractional viewport does not match both sides. */
+    @media (max-width: 575.98px) {
         .small-viewport-warning {
-            display: none;
+            display: block;
         }
     }
 </style>
