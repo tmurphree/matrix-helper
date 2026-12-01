@@ -1,0 +1,25 @@
+name: Deploy production
+on:
+    workflow_dispatch:
+        inputs:
+            ref:
+                description: Commit SHA to deploy (an older SHA rolls back)
+                required: true
+                default: main
+                type: string
+concurrency:
+    group: deploy-production
+    cancel-in-progress: false
+permissions:
+    contents: read
+    id-token: write
+jobs:
+    production:
+        uses: ./.github/workflows/deploy.yml
+        with:
+            ref: ${{ inputs.ref }}
+        secrets:
+            role_arn: ${{ secrets.AWS_ROLE_PROD }}
+            bucket: ${{ secrets.S3_BUCKET_PROD }}
+            distribution_id: ${{ secrets.CLOUDFRONT_ID_PROD }}
+            site_url: ${{ secrets.SITE_URL_PROD }}
