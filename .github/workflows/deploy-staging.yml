@@ -1,0 +1,20 @@
+name: Deploy staging
+on:
+    push:
+        branches: [ "main" ]
+concurrency:
+    group: deploy-staging
+    cancel-in-progress: false
+permissions:
+    contents: read
+    id-token: write
+jobs:
+    staging:
+        uses: ./.github/workflows/deploy.yml
+        with:
+            ref: ${{ github.sha }}
+        secrets:
+            role_arn: ${{ secrets.AWS_ROLE_STAGING }}
+            bucket: ${{ secrets.S3_BUCKET_STAGING }}
+            distribution_id: ${{ secrets.CLOUDFRONT_ID_STAGING }}
+            site_url: ${{ secrets.SITE_URL_STAGING }}
