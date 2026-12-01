@@ -11,6 +11,9 @@
         <footer class="border-top py-3 mt-auto">
             <div class="container text-center text-body-secondary small">Consider helping someone today.</div>
         </footer>
+        <div class="alert alert-primary small-viewport-warning" role="alert">
+            This site is intended to be used on larger viewports. Please use a tablet or desktop for the best experience.
+        </div>
     </div>
 </template>
 
@@ -20,3 +23,16 @@
         description: 'Avoid common mistakes with matrix operations',
     });
 </script>
+
+<style lang="scss" scoped>
+    @import 'bootstrap/scss/functions';
+    @import 'bootstrap/scss/variables';
+    @import 'bootstrap/scss/maps';
+    @import 'bootstrap/scss/mixins';
+
+    @include media-breakpoint-up(sm) {
+        .small-viewport-warning {
+            display: none;
+        }
+    }
+</style>
