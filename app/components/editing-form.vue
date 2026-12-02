@@ -119,7 +119,18 @@
     );
 
     const isApplyDisabled = computed((): boolean => {
-        return selectedOperationType.value === 'add' && (hasDuplicateAddSourceRows.value || hasInvalidAddReplaceRow.value);
+        if (selectedOperationType.value === 'multiply') {
+            return !isFiniteCoefficient(multiplyOperationValue.value) || !isRowInRange(multiplyOperationRowId.value);
+        }
+
+        return (
+            !isFiniteCoefficient(addOperationValue01.value) ||
+            !isFiniteCoefficient(addOperationValue02.value) ||
+            hasDuplicateAddSourceRows.value ||
+            hasInvalidAddReplaceRow.value ||
+            !isRowInRange(addOperationRowId01.value) ||
+            !isRowInRange(addOperationRowId02.value)
+        );
     });
 
     const matrixRowLength = computed(() => matrix.value.size);
@@ -157,9 +168,32 @@
         };
     };
 
+    const clampSelectedRows = (): void => {
+        addOperationRowId01.value = clampRowId(addOperationRowId01.value);
+        addOperationRowId02.value = clampRowId(addOperationRowId02.value);
+        addOperationRowToReplace.value = clampRowId(addOperationRowToReplace.value);
+        multiplyOperationRowId.value = clampRowId(multiplyOperationRowId.value);
+    };
+
+    const clampRowId = (rowId: number): number => Math.min(Math.max(rowId, 1), matrixRowLength.value);
+
     const formatCurrentMatrix = (): string => {
         return formatMatrix(Array.from(matrix.value.values()));
     };
+
+    // '' and '-' are not finite. Number.isFinite does not coerce, so an empty field is not treated as 0.
+    const isFiniteCoefficient = (coefficient: number): boolean => Number.isFinite(coefficient);
+
+    const isRowInRange = (rowId: number): boolean => rowId >= 1 && rowId <= matrixRowLength.value;
+
+    // Defaults include row 2. A one-row matrix has no such option, and the model would otherwise stay at 2.
+    watch(
+        matrixRowLength,
+        (): void => {
+            clampSelectedRows();
+        },
+        { immediate: true }
+    );
 </script>
 
 <style scoped>
