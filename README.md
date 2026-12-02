@@ -76,7 +76,6 @@ Every entry and coefficient is a JS `number`. `formatMatrix` prints those values
 
 ## Medium
 
-- Both dialogs set `aria-modal="true"` and do not trap focus, mark the page `inert`, or lock scroll (`app/components/confirm-modal.vue`, `app/components/content-modal.vue`). The page behind “Start over?” still works.
 - The disabled “Add identity matrix” wrapper uses `tabindex="-1"`, so it is not in the tab order and the tooltip never shows for keyboard users (`app/pages/index.vue`). Bootstrap’s pattern for this is `tabindex="0"` on the wrapper. The page test asserts `-1`.
 - The operation radios are `<label>`s that wrap more inputs and the row `<select>`s, which also contain `<label>`s. That is invalid HTML and a messy accessible name.
 - Restoring a session does `matrix.value = latestEntry.matrix` (`app/pages/index.vue`), so the live matrix and the last history entry are the same `Map`. Transformations replace the map, so this is latent: any later in-place `.set` rewrites the history entry too. Row and column counts are also left at `2` after restore.

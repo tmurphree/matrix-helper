@@ -2,6 +2,7 @@
     <Teleport to="body">
         <div
             v-if="open"
+            ref="dialogRoot"
             class="modal fade show"
             style="display: block"
             tabindex="-1"
@@ -27,6 +28,8 @@
 </template>
 
 <script setup lang="ts">
+    import { keepFocusInsideDialog, setPageBehindDialogBlocked } from '../utils/modal-layer';
+
     const props = defineProps<{
         content: string;
         open: boolean;
@@ -36,11 +39,14 @@
         answer: [userAgreed: boolean];
     }>();
 
+    const dialogRoot = ref<HTMLDivElement | null>(null);
     const noButton = ref<HTMLButtonElement | null>(null);
 
     watch(
         () => props.open,
         async (isOpen): Promise<void> => {
+            setPageBehindDialogBlocked(isOpen);
+
             if (isOpen) {
                 window.addEventListener('keydown', onWindowKeyDown, true);
                 await nextTick();
@@ -53,11 +59,18 @@
     );
 
     onUnmounted((): void => {
+        setPageBehindDialogBlocked(false);
         window.removeEventListener('keydown', onWindowKeyDown, true);
     });
 
     const onWindowKeyDown = (event: KeyboardEvent): void => {
-        if (!props.open || event.key !== 'Escape') {
+        if (!props.open) {
+            return;
+        }
+
+        keepFocusInsideDialog({ event, dialog: dialogRoot.value });
+
+        if (event.key !== 'Escape') {
             return;
         }
 

@@ -143,7 +143,7 @@
         const latestEntry = history.value.at(-1);
         if (latestEntry !== undefined) {
             isMatrixInitialized.value = true;
-            matrix.value = latestEntry.matrix;
+            matrix.value = new Map(latestEntry.matrix);
         }
     });
 
@@ -151,11 +151,10 @@
         addIdentityMatrixTooltip?.dispose();
     });
 
-
     /**
      * Checks if the input is a valid number and commits it to the matrix.
      */
-     const commitDimensionCount = ({
+    const commitDimensionCount = ({
         event,
         draft,
         committedCount,

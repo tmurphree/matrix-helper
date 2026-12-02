@@ -26,6 +26,8 @@
 </template>
 
 <script setup lang="ts">
+    import { keepFocusInsideDialog, setPageBehindDialogBlocked } from '../utils/modal-layer';
+
     defineProps<{
         content: string;
     }>();
@@ -33,22 +35,11 @@
     const open = defineModel<boolean>('open', { required: true });
     const modalRoot = ref<HTMLDivElement | null>(null);
 
-    const dismiss = (): void => {
-        open.value = false;
-    };
-
     const dismissKeys = new Set(['Enter', 'Escape', 'NumpadEnter']);
 
-    const onWindowKeyDown = (event: KeyboardEvent): void => {
-        if (!open.value || !dismissKeys.has(event.key)) {
-            return;
-        }
-
-        event.preventDefault();
-        dismiss();
-    };
-
     watch(open, async (isOpen): Promise<void> => {
+        setPageBehindDialogBlocked(isOpen);
+
         if (isOpen) {
             window.addEventListener('keydown', onWindowKeyDown, true);
             await nextTick();
@@ -60,6 +51,26 @@
     });
 
     onUnmounted((): void => {
+        setPageBehindDialogBlocked(false);
         window.removeEventListener('keydown', onWindowKeyDown, true);
     });
+
+    const onWindowKeyDown = (event: KeyboardEvent): void => {
+        if (!open.value) {
+            return;
+        }
+
+        keepFocusInsideDialog({ event, dialog: modalRoot.value });
+
+        if (!dismissKeys.has(event.key)) {
+            return;
+        }
+
+        event.preventDefault();
+        dismiss();
+    };
+
+    const dismiss = (): void => {
+        open.value = false;
+    };
 </script>
