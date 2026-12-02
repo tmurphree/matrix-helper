@@ -68,6 +68,25 @@ const getEditableRowData = (component: MountedIndex): number[][] => {
     return component.findAllComponents(EditableMatrixRow).map((el) => el.props('rowData') as number[]);
 };
 
+const setDimensionText = async ({
+    input,
+    text,
+    commit,
+}: {
+    input: ReturnType<MountedIndex['find']>;
+    text: string;
+    commit: boolean;
+}): Promise<void> => {
+    (input.element as HTMLInputElement).value = text;
+    await input.trigger('input');
+
+    if (commit) {
+        await input.trigger('change');
+    }
+
+    await flushPromises();
+};
+
 describe('Index', () => {
     let component: MountedIndex;
     let history: Ref<MatrixHistoryEntry[]>;
@@ -248,6 +267,48 @@ describe('Index', () => {
                 [0, 0, 0],
                 [0, 0, 0],
             ]);
+        });
+
+        it('keeps every row when the row count is cleared before it is committed', async () => {
+            await component.find('#row-count').setValue('3');
+            await flushPromises();
+
+            const rowCountInput = component.find('#row-count');
+
+            await setDimensionText({ input: rowCountInput, text: '', commit: false });
+
+            expect(getEditableRowData(component)).toEqual([
+                [0, 0],
+                [0, 0],
+                [0, 0],
+            ]);
+
+            await rowCountInput.trigger('change');
+            await flushPromises();
+
+            expect(getEditableRowData(component)).toEqual([
+                [0, 0],
+                [0, 0],
+                [0, 0],
+            ]);
+            expect((rowCountInput.element as HTMLInputElement).value).toBe('3');
+        });
+
+        it('keeps the other columns while 12 is edited toward 15', async () => {
+            await setColumnCount({ component, columnCount: 12 });
+            const originalRow = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
+            await component.findAllComponents(EditableMatrixRow)[0]!.vm.$emit('update:rowData', originalRow);
+
+            const columnCountInput = component.find('#column-count');
+
+            await setDimensionText({ input: columnCountInput, text: '1', commit: false });
+
+            expect(getEditableRowData(component)[0]).toEqual(originalRow);
+
+            await setDimensionText({ input: columnCountInput, text: '15', commit: true });
+
+            expect(getEditableRowData(component)[0]).toEqual([...originalRow, 0, 0, 0]);
         });
     });
 

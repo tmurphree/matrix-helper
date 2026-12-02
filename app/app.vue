@@ -17,13 +17,6 @@
     </div>
 </template>
 
-<script setup>
-    useSeoMeta({
-        title: 'Matrix Helper',
-        description: 'Avoid common mistakes with matrix operations',
-    });
-</script>
-
 <style scoped>
     .small-viewport-warning {
         display: none;

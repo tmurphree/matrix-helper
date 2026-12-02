@@ -64,13 +64,83 @@ const dispatchDismissKey = (key: string): KeyboardEvent => {
     return event;
 };
 
+const pageRoot = (): HTMLElement => {
+    const root = document.getElementById('__nuxt');
+
+    if (root === null) {
+        throw new Error('page root was not found');
+    }
+
+    return root;
+};
+
 describe('ContentModal', () => {
     let wrapper: MountedModal;
+
+    beforeEach((): void => {
+        if (document.getElementById('__nuxt') !== null) {
+            return;
+        }
+
+        const root = document.createElement('div');
+        root.id = '__nuxt';
+        document.body.appendChild(root);
+    });
 
     afterEach((): void => {
         wrapper?.unmount();
         document.body.innerHTML = '';
         vi.restoreAllMocks();
+    });
+
+    describe('focus', () => {
+        beforeEach(async (): Promise<void> => {
+            ({ wrapper } = await mountOpenModal());
+        });
+
+        it('keeps Tab on OK', (): void => {
+            const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+            window.dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(document.activeElement).toBe(findOkButton());
+        });
+
+        it('keeps Shift+Tab on OK', (): void => {
+            findOkButton().focus();
+            const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, shiftKey: true });
+            window.dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(document.activeElement).toBe(findOkButton());
+        });
+    });
+
+    describe('page block', () => {
+        beforeEach(async (): Promise<void> => {
+            ({ wrapper } = await mountOpenModal());
+        });
+
+        it('blocks the page while open and clears the block when closed', async (): Promise<void> => {
+            expect(pageRoot().inert).toBe(true);
+            expect(document.body.classList.contains('modal-open')).toBe(true);
+            expect(document.body.style.overflow).toBe('hidden');
+
+            findOkButton().click();
+            await flushPromises();
+
+            expect(pageRoot().inert).toBe(false);
+            expect(document.body.classList.contains('modal-open')).toBe(false);
+            expect(document.body.style.overflow).toBe('');
+        });
+
+        it('clears the page block when the component is destroyed', (): void => {
+            wrapper.unmount();
+
+            expect(pageRoot().inert).toBe(false);
+            expect(document.body.classList.contains('modal-open')).toBe(false);
+            expect(document.body.style.overflow).toBe('');
+        });
     });
 
     describe('dismiss', () => {
@@ -106,7 +176,7 @@ describe('ContentModal', () => {
 
         it('ignores other keys while open', async (): Promise<void> => {
             const onWindowKeyDown = getWindowKeyDownCaptureListener();
-            const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+            const event = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });
             onWindowKeyDown(event);
             await flushPromises();
 

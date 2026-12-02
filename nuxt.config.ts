@@ -3,7 +3,6 @@ import { setBootstrapColorMode } from './app-head-scripts/set-bootstrap-color-mo
 
 export default defineNuxtConfig({
     compatibilityDate: '2025-07-15',
-    devtools: { enabled: true },
     imports: {
         dirs: ['types'],
     },

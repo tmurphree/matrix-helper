@@ -13,10 +13,16 @@
                 <p class="mb-3">Let's get started! Enter the matrix data then click the "Start transformations" button.</p>
                 <div>
                     <label class="form-label fw-semibold" for="row-count">Row count:</label>
-                    <input class="ms-2" type="number" id="row-count" v-model.number="matrixRowLength" />
+                    <input id="row-count" class="ms-2" type="number" v-model="rowCountDraft" @change="commitRowCount" />
                     <br />
                     <label class="form-label fw-semibold" for="column-count">Column count:</label>
-                    <input class="ms-2" type="number" id="column-count" v-model.number="matrixColumnLength" />
+                    <input
+                        id="column-count"
+                        class="ms-2"
+                        type="number"
+                        v-model="columnCountDraft"
+                        @change="commitColumnCount"
+                    />
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-semibold" for="matrix-data"> Matrix data </label>
@@ -75,11 +81,12 @@
 
 <script setup lang="ts">
     import type { Tooltip } from 'bootstrap';
+    import type { Ref } from 'vue';
     import type { MatrixTransformationStep } from '../types/matrix-transformation';
 
     useSeoMeta({
-        title: 'Home',
-        description: 'The home page of the Matrix Helper',
+        title: 'Matrix Helper',
+        description: 'Avoid common mistakes with matrix operations',
     });
 
     const {
@@ -100,6 +107,9 @@
     const { answerConfirmation, askConfirmation, confirmModal } = useConfirmModal();
 
     const { history, isLocalStorageEnabled, recordSteps, resetHistory, startHistory } = useMatrixHistory();
+
+    const columnCountDraft = ref(String(matrixColumnLength.value));
+    const rowCountDraft = ref(String(matrixRowLength.value));
 
     const isRectangularMatrix = computed((): boolean => matrixColumnLength.value !== matrixRowLength.value);
 
@@ -133,7 +143,7 @@
         const latestEntry = history.value.at(-1);
         if (latestEntry !== undefined) {
             isMatrixInitialized.value = true;
-            matrix.value = latestEntry.matrix;
+            matrix.value = new Map(latestEntry.matrix);
         }
     });
 
@@ -141,11 +151,53 @@
         addIdentityMatrixTooltip?.dispose();
     });
 
+    /**
+     * Checks if the input is a valid number and commits it to the matrix.
+     */
+    const commitDimensionCount = ({
+        event,
+        draft,
+        committedCount,
+    }: {
+        event: Event;
+        draft: Ref<string>;
+        committedCount: Ref<number>;
+    }): void => {
+        const parsedCount = (event.target as HTMLInputElement).valueAsNumber;
+
+        // '' and an unfinished '-' are both NaN. Assigning either would round the count to 1 and drop data.
+        if (!Number.isFinite(parsedCount)) {
+            draft.value = String(committedCount.value);
+
+            return;
+        }
+
+        committedCount.value = parsedCount;
+    };
+
+    const commitColumnCount = (event: Event): void => {
+        commitDimensionCount({
+            event,
+            draft: columnCountDraft,
+            committedCount: matrixColumnLength,
+        });
+    };
+
+    const commitRowCount = (event: Event): void => {
+        commitDimensionCount({
+            event,
+            draft: rowCountDraft,
+            committedCount: matrixRowLength,
+        });
+    };
+
     watch(matrixRowLength, (): void => {
+        rowCountDraft.value = String(matrixRowLength.value);
         changeRowCount();
     });
 
     watch(matrixColumnLength, (): void => {
+        columnCountDraft.value = String(matrixColumnLength.value);
         changeColumnCount();
     });
 

@@ -12,16 +12,18 @@
                 <h3 class="h6 text-uppercase text-body-secondary">Next operation</h3>
                 <ul class="list-group list-group-flush mb-3">
                     <li class="list-group-item px-0">
-                        <label class="d-flex flex-wrap align-items-center gap-2">
-                            <input
-                                v-model="selectedOperationType"
-                                class="form-check-input mt-0 flex-shrink-0"
-                                type="radio"
-                                name="selected-operation-type"
-                                value="multiply"
-                            />
-                            <span class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <label class="d-flex align-items-center gap-2 mb-0">
+                                <input
+                                    v-model="selectedOperationType"
+                                    class="form-check-input mt-0 flex-shrink-0"
+                                    type="radio"
+                                    name="selected-operation-type"
+                                    value="multiply"
+                                />
                                 Multiply
+                            </label>
+                            <span class="d-flex flex-wrap align-items-center gap-2">
                                 <RowSelector
                                     v-model:selected-row="multiplyOperationRowId"
                                     :matrix-row-length="matrixRowLength"
@@ -33,19 +35,21 @@
                                     type="number"
                                 />
                             </span>
-                        </label>
+                        </div>
                     </li>
                     <li class="list-group-item px-0">
-                        <label class="d-flex flex-wrap align-items-center gap-2">
-                            <input
-                                v-model="selectedOperationType"
-                                class="form-check-input mt-0 flex-shrink-0"
-                                type="radio"
-                                name="selected-operation-type"
-                                value="add"
-                            />
-                            <span class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <label class="d-flex align-items-center gap-2 mb-0">
+                                <input
+                                    v-model="selectedOperationType"
+                                    class="form-check-input mt-0 flex-shrink-0"
+                                    type="radio"
+                                    name="selected-operation-type"
+                                    value="add"
+                                />
                                 Add
+                            </label>
+                            <span class="d-flex flex-wrap align-items-center gap-2">
                                 <input
                                     v-model.number="addOperationValue01"
                                     class="form-control form-control-sm matrix-number-input"
@@ -75,7 +79,7 @@
                                     :valid="!hasInvalidAddReplaceRow"
                                 />
                             </span>
-                        </label>
+                        </div>
                     </li>
                 </ul>
                 <button type="button" class="btn btn-primary" :disabled="isApplyDisabled" @click="applyTransformation">
@@ -119,7 +123,18 @@
     );
 
     const isApplyDisabled = computed((): boolean => {
-        return selectedOperationType.value === 'add' && (hasDuplicateAddSourceRows.value || hasInvalidAddReplaceRow.value);
+        if (selectedOperationType.value === 'multiply') {
+            return !isFiniteCoefficient(multiplyOperationValue.value) || !isRowInRange(multiplyOperationRowId.value);
+        }
+
+        return (
+            !isFiniteCoefficient(addOperationValue01.value) ||
+            !isFiniteCoefficient(addOperationValue02.value) ||
+            hasDuplicateAddSourceRows.value ||
+            hasInvalidAddReplaceRow.value ||
+            !isRowInRange(addOperationRowId01.value) ||
+            !isRowInRange(addOperationRowId02.value)
+        );
     });
 
     const matrixRowLength = computed(() => matrix.value.size);
@@ -157,9 +172,35 @@
         };
     };
 
+    const keepRowSizeBetweenOneAndMatrixSize = (): void => {
+        addOperationRowId01.value = keepInRange(addOperationRowId01.value);
+        addOperationRowId02.value = keepInRange(addOperationRowId02.value);
+        addOperationRowToReplace.value = keepInRange(addOperationRowToReplace.value);
+        multiplyOperationRowId.value = keepInRange(multiplyOperationRowId.value);
+    };
+
+    /**
+     * Keeps the row ID within the range of the matrix.
+     */
+    const keepInRange = (rowId: number): number => Math.min(Math.max(rowId, 1), matrixRowLength.value);
+
     const formatCurrentMatrix = (): string => {
         return formatMatrix(Array.from(matrix.value.values()));
     };
+
+    // '' and '-' are not finite. Number.isFinite does not coerce, so an empty field is not treated as 0.
+    const isFiniteCoefficient = (coefficient: number): boolean => Number.isFinite(coefficient);
+
+    const isRowInRange = (rowId: number): boolean => rowId >= 1 && rowId <= matrixRowLength.value;
+
+    // Defaults include row 2. A one-row matrix has no such option, and the model would otherwise stay at 2.
+    watch(
+        matrixRowLength,
+        (): void => {
+            keepRowSizeBetweenOneAndMatrixSize();
+        },
+        { immediate: true }
+    );
 </script>
 
 <style scoped>

@@ -234,4 +234,138 @@ describe('EditingForm', () => {
             expect(replaceSelect().classes()).toContain('is-invalid');
         });
     });
+
+    describe('non-finite coefficients', () => {
+        const applyButton = (): ReturnType<MountedEditingForm['find']> => component.find('button');
+
+        const clickEvenIfDisabled = async (): Promise<void> => {
+            (applyButton().element as HTMLButtonElement).removeAttribute('disabled');
+            await applyButton().trigger('click');
+        };
+
+        it('disables Apply when the multiply coefficient is cleared and does not write 0', async () => {
+            await component.findAll('input')[MULTIPLY_VALUE_INPUT_INDEX]!.setValue('');
+
+            expect(applyButton().attributes('disabled')).toBeDefined();
+
+            await clickEvenIfDisabled();
+
+            expect(applyMatrixTransformationMock).not.toHaveBeenCalled();
+            expect(component.emitted('update:matrix')).toBeUndefined();
+        });
+
+        it('disables Apply when the multiply coefficient is an unfinished minus', async () => {
+            const input = component.findAll('input')[MULTIPLY_VALUE_INPUT_INDEX]!;
+
+            (input.element as HTMLInputElement).value = '-';
+            await input.trigger('input');
+
+            expect(applyButton().attributes('disabled')).toBeDefined();
+
+            await clickEvenIfDisabled();
+
+            expect(applyMatrixTransformationMock).not.toHaveBeenCalled();
+        });
+
+        it('applies a multiply coefficient of 0', async () => {
+            await component.findAll('input')[MULTIPLY_VALUE_INPUT_INDEX]!.setValue('0');
+
+            await clickApplyTransformation(component);
+
+            expect(applyMatrixTransformationMock).toHaveBeenCalledTimes(1);
+            expect(applyMatrixTransformationMock).toHaveBeenCalledWith({
+                matrix: startingMatrix,
+                transformation: { type: 'multiply', rowId: 1, multiplier: 0 },
+            });
+        });
+
+        it('disables Apply when the first add coefficient is cleared', async () => {
+            const inputs = component.findAll('input');
+
+            await inputs[ADD_RADIO_INPUT_INDEX]!.setValue(true);
+            await inputs[ADD_FIRST_VALUE_INPUT_INDEX]!.setValue('');
+
+            expect(applyButton().attributes('disabled')).toBeDefined();
+        });
+
+        it('disables Apply when the second add coefficient is cleared', async () => {
+            const inputs = component.findAll('input');
+
+            await inputs[ADD_RADIO_INPUT_INDEX]!.setValue(true);
+            await inputs[ADD_SECOND_VALUE_INPUT_INDEX]!.setValue('');
+
+            expect(applyButton().attributes('disabled')).toBeDefined();
+        });
+
+        it('keeps Apply enabled for multiply when an add coefficient is cleared', async () => {
+            await component.findAll('input')[ADD_FIRST_VALUE_INPUT_INDEX]!.setValue('');
+
+            expect(applyButton().attributes('disabled')).toBeUndefined();
+        });
+    });
+
+    describe('selected row outside the matrix', () => {
+        it('disables Apply when the multiply row is past the last row', async () => {
+            await selectRow({ component, selectorIndex: MULTIPLY_ROW_SELECTOR_INDEX, row: 9 });
+
+            expect(component.find('button').attributes('disabled')).toBeDefined();
+        });
+
+        it('disables Apply when the multiply row is below 1', async () => {
+            await selectRow({ component, selectorIndex: MULTIPLY_ROW_SELECTOR_INDEX, row: 0 });
+
+            expect(component.find('button').attributes('disabled')).toBeDefined();
+        });
+
+        it('disables Apply when the first add source row is outside the matrix', async () => {
+            await component.findAll('input')[ADD_RADIO_INPUT_INDEX]!.setValue(true);
+            await selectRow({ component, selectorIndex: ADD_FIRST_ROW_SELECTOR_INDEX, row: 9 });
+            await selectRow({ component, selectorIndex: ADD_REPLACE_ROW_SELECTOR_INDEX, row: 2 });
+
+            expect(component.find('button').attributes('disabled')).toBeDefined();
+        });
+
+        it('disables Apply when the second add source row is outside the matrix', async () => {
+            await component.findAll('input')[ADD_RADIO_INPUT_INDEX]!.setValue(true);
+            await selectRow({ component, selectorIndex: ADD_SECOND_ROW_SELECTOR_INDEX, row: 9 });
+
+            expect(component.find('button').attributes('disabled')).toBeDefined();
+        });
+    });
+
+    describe('one-row matrix', () => {
+        const oneRowMatrix = new Map<number, number[]>([[1, [4, 5]]]);
+
+        const selectedRowValues = (): string[] => {
+            return component.findAllComponents(RowSelector).map((selector) => {
+                return (selector.find('select').element as HTMLSelectElement).value;
+            });
+        };
+
+        it('clamps row picks on mount so add does not throw', async () => {
+            component.unmount();
+            component = await mountSuspended(EditingForm, {
+                props: { matrix: oneRowMatrix },
+            });
+
+            expect(selectedRowValues()).toEqual(['1', '1', '1', '1']);
+
+            await component.findAll('input')[ADD_RADIO_INPUT_INDEX]!.setValue(true);
+
+            const applyButton = component.find('button');
+
+            expect(applyButton.attributes('disabled')).toBeDefined();
+
+            applyButton.element.removeAttribute('disabled');
+            await applyButton.trigger('click');
+
+            expect(applyMatrixTransformationMock).not.toHaveBeenCalled();
+        });
+
+        it('clamps row picks when the matrix shrinks to one row', async () => {
+            await component.setProps({ matrix: oneRowMatrix });
+
+            expect(selectedRowValues()).toEqual(['1', '1', '1', '1']);
+        });
+    });
 });

@@ -1,6 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime';
 import { flushPromises } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 
 import ConfirmModal from './confirm-modal.vue';
@@ -26,8 +26,32 @@ const openModal = async (wrapper: MountedModal): Promise<void> => {
     await nextTick();
 };
 
+const getWindowKeyDownCaptureListener = (): ((event: KeyboardEvent) => void) => {
+    // Nuxt's tsconfig includes the webworker lib, so the mocked event name is a worker
+    // event and cannot be compared directly with "keydown".
+    const listenerCall = vi
+        .mocked(window.addEventListener)
+        .mock.calls.find(([eventType, , useCapture]) => String(eventType) === 'keydown' && useCapture === true);
+
+    if (listenerCall === undefined) {
+        throw new Error('keydown capture listener was not registered');
+    }
+
+    return listenerCall[1] as (event: KeyboardEvent) => void;
+};
+
 describe('ConfirmModal', () => {
     let wrapper: MountedModal;
+
+    beforeEach((): void => {
+        if (document.getElementById('__nuxt') !== null) {
+            return;
+        }
+
+        const root = document.createElement('div');
+        root.id = '__nuxt';
+        document.body.appendChild(root);
+    });
 
     afterEach((): void => {
         wrapper?.unmount();
@@ -52,11 +76,71 @@ describe('ConfirmModal', () => {
     });
 
     describe('focus', () => {
+        const pageRoot = (): HTMLElement => {
+            const root = document.getElementById('__nuxt');
+
+            if (root === null) {
+                throw new Error('page root was not found');
+            }
+
+            return root;
+        };
+
         it('focuses the No button when the modal opens', async () => {
             wrapper = await mountModal({ open: false });
             await openModal(wrapper);
 
             expect(document.activeElement).toBe(findButton('No'));
+        });
+
+        it('moves from Yes to No on Tab', async () => {
+            wrapper = await mountModal({ open: false });
+            await openModal(wrapper);
+            findButton('Yes').focus();
+
+            const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+            window.dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(document.activeElement).toBe(findButton('No'));
+        });
+
+        it('moves from No to Yes on Shift+Tab', async () => {
+            wrapper = await mountModal({ open: false });
+            await openModal(wrapper);
+
+            const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true, shiftKey: true });
+            window.dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(true);
+            expect(document.activeElement).toBe(findButton('Yes'));
+        });
+
+        it('blocks the page while open and clears the block when closed', async () => {
+            wrapper = await mountModal({ open: false });
+            await openModal(wrapper);
+
+            expect(pageRoot().inert).toBe(true);
+            expect(document.body.classList.contains('modal-open')).toBe(true);
+            expect(document.body.style.overflow).toBe('hidden');
+
+            await wrapper.setProps({ open: false });
+            await flushPromises();
+
+            expect(pageRoot().inert).toBe(false);
+            expect(document.body.classList.contains('modal-open')).toBe(false);
+            expect(document.body.style.overflow).toBe('');
+        });
+
+        it('clears the page block when the component is destroyed', async () => {
+            wrapper = await mountModal({ open: false });
+            await openModal(wrapper);
+
+            wrapper.unmount();
+
+            expect(pageRoot().inert).toBe(false);
+            expect(document.body.classList.contains('modal-open')).toBe(false);
+            expect(document.body.style.overflow).toBe('');
         });
     });
 
@@ -110,8 +194,25 @@ describe('ConfirmModal', () => {
             wrapper = await mountModal({ open: false });
             await openModal(wrapper);
 
-            const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+            const event = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });
             window.dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(false);
+            expect(wrapper.emitted('answer')).toBeUndefined();
+        });
+
+        it('does nothing when the modal is already closed', async () => {
+            vi.spyOn(window, 'addEventListener');
+            wrapper = await mountModal({ open: false });
+            await openModal(wrapper);
+
+            const onWindowKeyDown = getWindowKeyDownCaptureListener();
+
+            await wrapper.setProps({ open: false });
+            await flushPromises();
+
+            const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+            onWindowKeyDown(event);
 
             expect(event.defaultPrevented).toBe(false);
             expect(wrapper.emitted('answer')).toBeUndefined();
