@@ -56,32 +56,49 @@ This is not a production-ready app. It's intended to show my code style and arch
 
 This is another lesson that I learned from working with AI: you have to assess when to just ship.  Apparently Claude Ship is better about realizing that some issues are not worth fixing, but I haven't worked with it.
 
+My responses to these issues are in the text below the issue description.
+
 ## Serious
 
-### 1. Add on a one-row matrix throws and the click handler does not catch it
-
-The second add row defaults to `2` and nothing clamps it when the matrix has one row:
-
-```104:106:app/components/editing-form.vue
-    const addOperationRowId01 = ref(1);
-    const addOperationRowId02 = ref(2);
-    const addOperationRowToReplace = ref(1);
-```
-
-Row count can be 1 (`roundToGreaterThanZero`). The select has only option `1`, so it renders blank, but the model stays `2`. Duplicate-row and replace-row checks compare those model values, so Apply looks enabled. `copyMatrixRow` then throws `Matrix row 2 is missing`, the promise from the click is unhandled, and the matrix does not change. The same defaults are used after a refresh restores a one-row history entry.
-
-### 2. The arithmetic is binary floating point, shown unrounded
+### The arithmetic is binary floating point, shown unrounded
 
 Every entry and coefficient is a JS `number`. `formatMatrix` prints those values with `join`, so there is no fraction type and no rounding. `0.1 * 3` is `0.30000000000000004`. A coefficient of `0.1` plus `0.2` is stored as `0.30000000000000004`, and the history sidebar saves that as the step. Dividing a row by 3 depends on whatever decimal the user typed, not on `1/3`. That fights the reason the app exists: inverse and reduced row echelon form (RREF) are mostly fractions, and the history will record a wrong matrix that looks like an arithmetic mistake.
+
+```text
+Response:This will take a lot of work to fix. Also, most of the time, you can avoid fractions in matrix operations—especially during row reduction and Gaussian elimination—by scaling target rows before subtracting, swapping or combining rows to create 1s or -1s, and delaying division until the very end.
+```
 
 ## Medium
 
 - The disabled “Add identity matrix” wrapper uses `tabindex="-1"`, so it is not in the tab order and the tooltip never shows for keyboard users (`app/pages/index.vue`). Bootstrap’s pattern for this is `tabindex="0"` on the wrapper. The page test asserts `-1`.
+
+```text
+Response: [MDN: tabindex](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/tabindex) says that tabindex 0 "means that the element should be focusable in sequential keyboard navigation".  The tooltip should never be shown or focusable when that button is disabled.
+```
+
 - Restoring a session does `matrix.value = latestEntry.matrix` (`app/pages/index.vue`), so the live matrix and the last history entry are the same `Map`. Transformations replace the map, so this is latent: any later in-place `.set` rewrites the history entry too. Row and column counts are also left at `2` after restore.
+
+```text
+Response: The cell editors that could write into a row are on the setup screen, which a restored session skips.
+```
+
 - History keys are `length + 1` with no `storage` event. A second tab shows a stale sidebar, and “Start transformations” there calls `clearHistory()` and wipes the other tab. The storage decision says local storage is fine across tabs.
+
+```text
+Response: Opening a second tab loads the history from local storage.  "Start transformations" isn't available in the second tab because the history is loaded.  Listening for storage events is a good idea in mission-critical apps, but it's too much complexity for this app.
+```
+
 - There is no upper bound on dimensions. A large row count runs `for (let row = 1; row <= matrixRowLength; row++)` and mounts that many inputs.
-- `devtools: { enabled: true }` in `nuxt.config.ts` turns Nuxt DevTools on outside development. `app.vue` is `<script setup>` without `lang="ts"`, and its `useSeoMeta` title is overwritten by the page title `"Home"`.
+
+```text
+Response: This is for high school students. We won't be seeing more than 8 rows or columns.
+```
+
 - ESLint only enables `curly`. `npm run lint` does not run Vue or TypeScript rules.
+
+```text
+Response: This is by design.
+```
 
 ## Tests
 
