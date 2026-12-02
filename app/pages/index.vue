@@ -151,15 +151,11 @@
         addIdentityMatrixTooltip?.dispose();
     });
 
-    const commitColumnCount = (event: Event): void => {
-        commitDimensionCount({
-            event,
-            draft: columnCountDraft,
-            committedCount: matrixColumnLength,
-        });
-    };
 
-    const commitDimensionCount = ({
+    /**
+     * Checks if the input is a valid number and commits it to the matrix.
+     */
+     const commitDimensionCount = ({
         event,
         draft,
         committedCount,
@@ -178,6 +174,14 @@
         }
 
         committedCount.value = parsedCount;
+    };
+
+    const commitColumnCount = (event: Event): void => {
+        commitDimensionCount({
+            event,
+            draft: columnCountDraft,
+            committedCount: matrixColumnLength,
+        });
     };
 
     const commitRowCount = (event: Event): void => {

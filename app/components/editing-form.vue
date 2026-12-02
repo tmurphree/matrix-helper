@@ -168,14 +168,17 @@
         };
     };
 
-    const clampSelectedRows = (): void => {
-        addOperationRowId01.value = clampRowId(addOperationRowId01.value);
-        addOperationRowId02.value = clampRowId(addOperationRowId02.value);
-        addOperationRowToReplace.value = clampRowId(addOperationRowToReplace.value);
-        multiplyOperationRowId.value = clampRowId(multiplyOperationRowId.value);
+    const keepRowSizeBetweenOneAndMatrixSize = (): void => {
+        addOperationRowId01.value = keepInRange(addOperationRowId01.value);
+        addOperationRowId02.value = keepInRange(addOperationRowId02.value);
+        addOperationRowToReplace.value = keepInRange(addOperationRowToReplace.value);
+        multiplyOperationRowId.value = keepInRange(multiplyOperationRowId.value);
     };
 
-    const clampRowId = (rowId: number): number => Math.min(Math.max(rowId, 1), matrixRowLength.value);
+    /**
+     * Keeps the row ID within the range of the matrix.
+     */
+    const keepInRange = (rowId: number): number => Math.min(Math.max(rowId, 1), matrixRowLength.value);
 
     const formatCurrentMatrix = (): string => {
         return formatMatrix(Array.from(matrix.value.values()));
@@ -190,7 +193,7 @@
     watch(
         matrixRowLength,
         (): void => {
-            clampSelectedRows();
+            keepRowSizeBetweenOneAndMatrixSize();
         },
         { immediate: true }
     );
