@@ -77,7 +77,6 @@ Every entry and coefficient is a JS `number`. `formatMatrix` prints those values
 ## Medium
 
 - The disabled “Add identity matrix” wrapper uses `tabindex="-1"`, so it is not in the tab order and the tooltip never shows for keyboard users (`app/pages/index.vue`). Bootstrap’s pattern for this is `tabindex="0"` on the wrapper. The page test asserts `-1`.
-- The operation radios are `<label>`s that wrap more inputs and the row `<select>`s, which also contain `<label>`s. That is invalid HTML and a messy accessible name.
 - Restoring a session does `matrix.value = latestEntry.matrix` (`app/pages/index.vue`), so the live matrix and the last history entry are the same `Map`. Transformations replace the map, so this is latent: any later in-place `.set` rewrites the history entry too. Row and column counts are also left at `2` after restore.
 - History keys are `length + 1` with no `storage` event. A second tab shows a stale sidebar, and “Start transformations” there calls `clearHistory()` and wipes the other tab. The storage decision says local storage is fine across tabs.
 - There is no upper bound on dimensions. A large row count runs `for (let row = 1; row <= matrixRowLength; row++)` and mounts that many inputs.

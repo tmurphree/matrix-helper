@@ -12,16 +12,18 @@
                 <h3 class="h6 text-uppercase text-body-secondary">Next operation</h3>
                 <ul class="list-group list-group-flush mb-3">
                     <li class="list-group-item px-0">
-                        <label class="d-flex flex-wrap align-items-center gap-2">
-                            <input
-                                v-model="selectedOperationType"
-                                class="form-check-input mt-0 flex-shrink-0"
-                                type="radio"
-                                name="selected-operation-type"
-                                value="multiply"
-                            />
-                            <span class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <label class="d-flex align-items-center gap-2 mb-0">
+                                <input
+                                    v-model="selectedOperationType"
+                                    class="form-check-input mt-0 flex-shrink-0"
+                                    type="radio"
+                                    name="selected-operation-type"
+                                    value="multiply"
+                                />
                                 Multiply
+                            </label>
+                            <span class="d-flex flex-wrap align-items-center gap-2">
                                 <RowSelector
                                     v-model:selected-row="multiplyOperationRowId"
                                     :matrix-row-length="matrixRowLength"
@@ -33,19 +35,21 @@
                                     type="number"
                                 />
                             </span>
-                        </label>
+                        </div>
                     </li>
                     <li class="list-group-item px-0">
-                        <label class="d-flex flex-wrap align-items-center gap-2">
-                            <input
-                                v-model="selectedOperationType"
-                                class="form-check-input mt-0 flex-shrink-0"
-                                type="radio"
-                                name="selected-operation-type"
-                                value="add"
-                            />
-                            <span class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <label class="d-flex align-items-center gap-2 mb-0">
+                                <input
+                                    v-model="selectedOperationType"
+                                    class="form-check-input mt-0 flex-shrink-0"
+                                    type="radio"
+                                    name="selected-operation-type"
+                                    value="add"
+                                />
                                 Add
+                            </label>
+                            <span class="d-flex flex-wrap align-items-center gap-2">
                                 <input
                                     v-model.number="addOperationValue01"
                                     class="form-control form-control-sm matrix-number-input"
@@ -75,7 +79,7 @@
                                     :valid="!hasInvalidAddReplaceRow"
                                 />
                             </span>
-                        </label>
+                        </div>
                     </li>
                 </ul>
                 <button type="button" class="btn btn-primary" :disabled="isApplyDisabled" @click="applyTransformation">
