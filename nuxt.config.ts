@@ -22,10 +22,7 @@ export default defineNuxtConfig({
     },
     vite: {
         optimizeDeps: {
-            include: [
-                '@vue/devtools-core',
-                'bootstrap',
-            ],
+            include: ['@vue/devtools-core', 'bootstrap'],
         },
     },
 });
