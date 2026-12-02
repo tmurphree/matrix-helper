@@ -2,9 +2,9 @@
 
 Avoid manual errors when doing matrix operations.
 
-[Live Demo](https://d1zkbkakhnruy.cloudfront.net/)
+![Transformations panel with the current matrix and the next row operation, beside a history of each step](./images/matrix-helper-hero.png)
 
-![Matrix Helper](./images/matrix-helper-hero.png)
+[Live Demo](https://d1zkbkakhnruy.cloudfront.net/)
 
 # Project Summary
 Nuxt web app for guided matrix work: find a matrix inverse, reduce to reduced row echelon form (RREF), and apply row operations with a step-by-step history (stored in the browser) so you can see how the matrix changed at each step.
@@ -24,15 +24,17 @@ npm install
 npm run dev
 ```
 
-## Production build
+## Static site
 ```
-npm run build
+npm run generate
 ```
 
-## Preview production build
+## Preview the static site
 ```
 npm run preview
 ```
+
+`npm run preview` serves `.output/public`, which `npm run generate` writes.
 
 ## Unit tests
 ```
@@ -41,14 +43,10 @@ npm run test
 
 This repo includes a dev container (Node version pinned in `package.json`). Open the folder in Cursor or VS Code and use **Dev Containers: Reopen in Container**, then run the commands above inside the container.
 
-Deployment options are described in the [Nuxt deployment documentation](https://nuxt.com/docs/getting-started/deployment).
-
 # Technologies Used
 * Nuxt
 * Vue 3 (Composition API)
 * TypeScript
 * Vitest
-* ESLint and Prettier
-
-# Libraries & Plugins
 * Bootstrap
+* ESLint and Prettier
