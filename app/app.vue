@@ -4,6 +4,9 @@
         <header class="border-bottom">
             <h1 class="h2 mb-2 ms-3">Matrix Helper</h1>
             <p class="text-body-secondary ms-3">Matrix Helper — step through matrix operations with fewer mistakes</p>
+            <div class="alert alert-primary small-viewport-warning" role="alert">
+                This site is intended to be used on larger viewports. Please use a tablet or desktop for the best experience.
+            </div>
         </header>
         <main class="flex-grow-1 py-4">
             <NuxtPage />
@@ -20,3 +23,15 @@
         description: 'Avoid common mistakes with matrix operations',
     });
 </script>
+
+<style scoped>
+    .small-viewport-warning {
+        display: none;
+    }
+
+    @media (max-width: 575.98px) {
+        .small-viewport-warning {
+            display: block;
+        }
+    }
+</style>
