@@ -2,8 +2,9 @@
 
 Avoid manual errors when doing matrix operations.
 
-# Project status — in progress
-The app works but is not finished. I made the repository public so you can see an up-to-date example of how I write code.
+[Live Demo](https://d1zkbkakhnruy.cloudfront.net/)
+
+![Matrix Helper](./images/matrix-helper-hero.png)
 
 # Project Summary
 Nuxt web app for guided matrix work: find a matrix inverse, reduce to reduced row echelon form (RREF), and apply row operations with a step-by-step history (stored in the browser) so you can see how the matrix changed at each step.
