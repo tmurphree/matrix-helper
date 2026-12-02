@@ -85,8 +85,8 @@
     import type { MatrixTransformationStep } from '../types/matrix-transformation';
 
     useSeoMeta({
-        title: 'Home',
-        description: 'The home page of the Matrix Helper',
+        title: 'Matrix Helper',
+        description: 'Avoid common mistakes with matrix operations',
     });
 
     const {

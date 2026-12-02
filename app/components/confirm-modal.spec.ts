@@ -26,6 +26,20 @@ const openModal = async (wrapper: MountedModal): Promise<void> => {
     await nextTick();
 };
 
+const getWindowKeyDownCaptureListener = (): ((event: KeyboardEvent) => void) => {
+    // Nuxt's tsconfig includes the webworker lib, so the mocked event name is a worker
+    // event and cannot be compared directly with "keydown".
+    const listenerCall = vi
+        .mocked(window.addEventListener)
+        .mock.calls.find(([eventType, , useCapture]) => String(eventType) === 'keydown' && useCapture === true);
+
+    if (listenerCall === undefined) {
+        throw new Error('keydown capture listener was not registered');
+    }
+
+    return listenerCall[1] as (event: KeyboardEvent) => void;
+};
+
 describe('ConfirmModal', () => {
     let wrapper: MountedModal;
 
@@ -182,6 +196,23 @@ describe('ConfirmModal', () => {
 
             const event = new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true });
             window.dispatchEvent(event);
+
+            expect(event.defaultPrevented).toBe(false);
+            expect(wrapper.emitted('answer')).toBeUndefined();
+        });
+
+        it('does nothing when the modal is already closed', async () => {
+            vi.spyOn(window, 'addEventListener');
+            wrapper = await mountModal({ open: false });
+            await openModal(wrapper);
+
+            const onWindowKeyDown = getWindowKeyDownCaptureListener();
+
+            await wrapper.setProps({ open: false });
+            await flushPromises();
+
+            const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+            onWindowKeyDown(event);
 
             expect(event.defaultPrevented).toBe(false);
             expect(wrapper.emitted('answer')).toBeUndefined();
